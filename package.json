@@ -1,0 +1,19 @@
+{
+  "type": "module",
+  "devDependencies": {
+    "typescript": "^5.9.2"
+  },
+  "name": "text-resources",
+  "version": "1.0.0",
+  "main": "index.js",
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "description": "",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "start": "node ./src/index.ts",
+    "tsc": "tsc",
+    "build": "tsc"
+  }
+}

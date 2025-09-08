@@ -3,13 +3,6 @@
   "version": "1.0.0",
   "type": "module",
   "private": true,
-  "scripts": {
-    "start": "npm run dev",
-    "dev": "vite dev",
-    "build": "vite build",
-    "preview": "vite preview",
-    "texts:generate": "node ../base/scripts/generate-text-types.js src/texts"
-  },
   "dependencies": {
     "base": "*",
     "css-to-go": "^1.9.1",
@@ -22,5 +15,14 @@
     "@vitejs/plugin-react": "^5.0.2",
     "typescript": "^5.8.2",
     "vite": "^7.1.5"
+  },
+  "scripts": {
+    "clean": "rm -rf dist",
+    "start": "npm run dev",
+    "dev": "vite dev",
+    "prebuild": "npm run clean",
+    "build": "vite build",
+    "preview": "vite preview",
+    "texts:generate": "node ../base/scripts/generate-text-types.js src/texts"
   }
 }

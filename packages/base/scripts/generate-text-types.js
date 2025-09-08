@@ -1,19 +1,29 @@
 #!/usr/bin/env node
 
-import fs from "fs";
-import path from "path";
+import fs from "node:fs";
+import path from "node:path";
 
 // Parse command line arguments
 const args = process.argv.slice(2);
 
 // Get directory path from first argument
-const dirPath = args[0];
+const sourceDirPath = args[0];
+// Validate required parameters
+if (!sourceDirPath) {
+  console.error(`❌ Ange directory där filen ${DEFINITIONS_FILE_NAME} finns`);
+  console.error("Usage: node generate-text-types.js <directory>");
+  process.exit(1);
+}
+
+const DEFINITIONS_FILE_NAME = "definitions.json";
+const GENERATED_FILE_NAME = "generated.ts";
+const OUTPUT_DIR_NAME = "public/assets";
 
 // Resolve paths based on directory
-const textsDir = path.resolve(process.cwd(), dirPath);
-const textsPath = path.join(textsDir, "definitions.json");
-const typesOutputPath = path.join(textsDir, "types.ts");
-const publicOutputPath = path.resolve(process.cwd(), "public/assets");
+const textsSourceDir = path.resolve(process.cwd(), sourceDirPath);
+const textsPath = path.join(textsSourceDir, DEFINITIONS_FILE_NAME);
+const typesOutputPath = path.join(textsSourceDir, GENERATED_FILE_NAME);
+const publicOutputPath = path.resolve(process.cwd(), OUTPUT_DIR_NAME);
 
 // Parse placeholder parameters from a text string
 function extractPlaceholders(text) {
@@ -48,7 +58,7 @@ function generateParameterType(placeholders) {
           : p.type === "string"
           ? "string"
           : p.type === "boolean"
-          ? "never" // boolean is invalid
+          ? "never" // boolean is considered invalid
           : "string | number";
       return `${p.name}: ${tsType}`;
     })
@@ -63,94 +73,69 @@ if (args.includes("--help") || args.includes("-h")) {
 Usage: node generate-text-types.js <directory>
 
 Arguments:
-  <directory>  Directory containing definitions.json (required)
+  <directory>  Directory containing ${DEFINITIONS_FILE_NAME} (required)
 
 Options:
   --help, -h   Show this help message
 
-Examples:
-  node generate-text-types.js src/appTexts
-  node generate-text-types.js src/translations
+Example:
+  node generate-text-types.js src/texts
 
 The script will:
-- Read definitions.json from the specified directory
-- Generate types.ts in the same directory
+- Read ${DEFINITIONS_FILE_NAME} from the specified directory
+- Generate ${GENERATED_FILE_NAME} in the same directory
 - Copy the entire directory to public/assets
 `);
   process.exit(0);
 }
 
-// Validate required parameters
-if (!dirPath) {
-  console.error("❌ Error: Directory parameter is required");
-  console.error("Usage: node generate-text-types.js <directory>");
-  console.error("Run with --help for more information");
-  process.exit(1);
-}
-
 try {
   // Check if directory and definitions.json exist
-  if (!fs.existsSync(textsDir)) {
-    throw new Error(`Directory not found: ${textsDir}`);
+  if (!fs.existsSync(textsSourceDir)) {
+    throw new Error(`Directory hittades ej: ${textsSourceDir}`);
   }
 
   if (!fs.existsSync(textsPath)) {
-    throw new Error(`definitions.json not found in: ${textsDir}`);
+    throw new Error(`${DEFINITIONS_FILE_NAME} ej funnet i: ${textsSourceDir}`);
   }
 
   const textsJson = JSON.parse(fs.readFileSync(textsPath, "utf8"));
 
-  // Generate individual key types with proper parameter inference
-  const keyTypes = Object.entries(textsJson)
+  // Build entries for TEXTS value (pure values only)
+  const textEntries = Object.entries(textsJson)
+    .map(([key, value]) => `  "${key}": "${value}"`)
+    .join(",\n");
+
+  // Build ParamsMap type mapping (types only, no runtime)
+  const paramsMapEntries = Object.entries(textsJson)
     .map(([key, value]) => {
       const placeholders = extractPlaceholders(value);
-      const paramType = generateParameterType(placeholders);
-
-      return `  "${key}": {
-    text: "${value}";
-    params: ${paramType || "never"};
-    hasParams: ${placeholders.length > 0 ? "true" : "false"};
-  }`;
+      const paramType = generateParameterType(placeholders) || "never";
+      return `  "${key}": ${paramType};`;
     })
-    .join(";\n");
-
-  // Generate the basic definitions type (for backward compatibility)
-  const basicDefinitions = Object.entries(textsJson)
-    .map(([key, value]) => `  "${key}": "${value}";`)
     .join("\n");
 
-  // Generate TypeScript content with enhanced types
-  const output = `// Auto-generated from texts.json - do not edit manually
-// Run 'npm run generate-types' to regenerate this file
+  // Generate TypeScript content with value module and derived types
+  const output = `/******************************************
+/* Autogenererat från ${DEFINITIONS_FILE_NAME}
+/* Redigeras EJ manuellt!
+******************************************/
 
-// Enhanced type definitions with parameter inference
+const TEXTS = {
+${textEntries}
+} as const;
+
+type ParamsMap = {
+${paramsMapEntries}
+};
+
 export type TextKeys = {
-${keyTypes}
+  [K in keyof typeof TEXTS]: {
+    text: typeof TEXTS[K];
+    params: ParamsMap[K];
+    hasParams: ParamsMap[K] extends never ? false : true;
+  };
 };
-
-// Extract just the key names for autocomplete
-export type TextKeyNames = keyof TextKeys;
-
-// Get parameter type for a specific key
-export type TextParams<K extends TextKeyNames> = TextKeys[K]['params'];
-
-// Check if a key has parameters
-export type HasParams<K extends TextKeyNames> = TextKeys[K]['hasParams'];
-
-// Basic definitions type (for backward compatibility)
-export type TextDefinitions = {
-${basicDefinitions}
-};
-
-// Helper type to get all keys that require parameters
-export type KeysWithParams = {
-  [K in TextKeyNames]: HasParams<K> extends true ? K : never;
-}[TextKeyNames];
-
-// Helper type to get all keys that don't require parameters  
-export type KeysWithoutParams = {
-  [K in TextKeyNames]: HasParams<K> extends false ? K : never;
-}[TextKeyNames];
 `;
 
   // Write the generated TypeScript file
@@ -163,22 +148,24 @@ export type KeysWithoutParams = {
   }
 
   // Copy the entire texts directory to public/assets
-  const targetDir = path.join(publicOutputPath, path.basename(textsDir));
+  const targetDir = path.join(publicOutputPath, path.basename(textsSourceDir));
   if (fs.existsSync(targetDir)) {
     fs.rmSync(targetDir, { recursive: true, force: true });
   }
-  fs.cpSync(textsDir, targetDir, { recursive: true });
+  fs.cpSync(textsSourceDir, targetDir, { recursive: true });
 
-  console.log("✅ Enhanced text types generated successfully");
-  console.log(`📁 Directory: ${textsDir}`);
-  console.log(`📄 Input: ${textsPath}`);
-  console.log(`📄 Generated: ${typesOutputPath}`);
+  console.log("✅ Skapade typer för textnycklar");
+  console.log(`📁 Directory: ${textsSourceDir}`);
+  console.log(`📄     Input: ${textsPath}`);
+  console.log(`📄 Genererat: ${typesOutputPath}`);
   console.log(
-    `📋 Copied to: ${path.join(publicOutputPath, path.basename(textsDir))}`
+    `
+📋 Kopierat till: ${path.join(publicOutputPath, path.basename(textsSourceDir))}`
   );
-  console.log(`🔍 Found ${Object.keys(textsJson).length} text keys`);
+  console.log(`
+🔍 Antal textnycklar funna: ${Object.keys(textsJson).length}`);
 
-  // Show summary of what was generated
+  // Sammanfattning
   const withParams = Object.entries(textsJson).filter(
     ([_, value]) => extractPlaceholders(value).length > 0
   );
@@ -186,9 +173,12 @@ export type KeysWithoutParams = {
     ([_, value]) => extractPlaceholders(value).length === 0
   );
 
-  console.log(`   - ${withoutParams.length} keys without parameters`);
-  console.log(`   - ${withParams.length} keys with parameters`);
+  console.log(`   - ${withoutParams.length} st. utan parametrar`);
+  console.log(`   - ${withParams.length} st. med minst en parameter`);
 } catch (error) {
-  console.error("❌ Error generating text types:", error.message);
+  console.error(
+    "❌ Fel vid generering av typer för textnycklar:",
+    error.message
+  );
   process.exit(1);
 }

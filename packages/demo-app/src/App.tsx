@@ -1,5 +1,5 @@
 import { useTexts } from "@base/text-resources";
-import type { TextKeys } from "./texts/types";
+import type { TextKeys } from "./texts/generated";
 
 export function App() {
   const texts = useTexts<TextKeys>();
@@ -9,6 +9,8 @@ export function App() {
   const ageText = texts.get("mongo", { age: 42 });
   const simpleText = texts.get("fjant");
   const paramText = texts.get("fjant2", { something: "APP" });
+
+  texts.get("ny4", { apa: 1 });
 
   return (
     <div>

@@ -11,7 +11,7 @@
     "texts:generate": "node ../base/scripts/generate-text-types.js src/texts"
   },
   "dependencies": {
-    "base": "workspace:*",
+    "base": "*",
     "css-to-go": "^1.9.1",
     "react": "^18.3.1",
     "react-dom": "^18.3.1"

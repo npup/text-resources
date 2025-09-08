@@ -10,7 +10,7 @@
     "app:start": "npm run dev --workspace=demo-app",
     "app:build": "npm run build --workspace=demo-app",
     "app:preview": "npm run build --workspace=demo-app && npm run preview --workspace=demo-app",
-    "app:gen": "npm run generate-types --workspace=demo-app"
+    "app:texts:generate": "npm run texts:generate --workspace=demo-app"
   },
   "devDependencies": {
     "typescript": "^5.8.2"

@@ -12,9 +12,7 @@ import {
 } from "./TextResource";
 
 interface TextsContextValue<TKeys extends TextKeys> {
-  textResource: TextResource<TKeys> | null;
-  loading: boolean;
-  error: string | null;
+  get: TextResource<TKeys>["get"];
   reload: () => void;
 }
 
@@ -35,12 +33,8 @@ export function TextsProvider<TKeys extends TextKeys>({
   const [textResource, setTextResource] = useState<TextResource<TKeys> | null>(
     null
   );
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
 
   const loadTexts = async () => {
-    setLoading(true);
-    setError(null);
     try {
       const response = await fetch(textsPath);
       if (!response.ok) {
@@ -50,10 +44,8 @@ export function TextsProvider<TKeys extends TextKeys>({
       const r = TextResource.create<TKeys>(textsData);
       setTextResource(r);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to load texts");
+      console.error("Failed to load texts:", err);
       setTextResource(null);
-    } finally {
-      setLoading(false);
     }
   };
 
@@ -61,10 +53,13 @@ export function TextsProvider<TKeys extends TextKeys>({
     loadTexts();
   }, [textsPath]);
 
+  // Return null while texts are loading
+  if (!textResource) {
+    return null;
+  }
+
   const value: TextsContextValue<TKeys> = {
-    textResource,
-    loading,
-    error,
+    get: textResource.get.bind(textResource),
     reload: loadTexts,
   };
 

@@ -1,28 +1,18 @@
 {
-  "type": "module",
-  "devDependencies": {
-    "@types/react": "^18.3.24",
-    "@types/react-dom": "^18.3.7",
-    "@vitejs/plugin-react": "^5.0.2",
-    "typescript": "^5.8.2",
-    "vite": "^7.1.5"
-  },
-  "name": "text-resources",
+  "name": "text-resources-monorepo",
   "version": "1.0.0",
-  "main": "index.js",
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
-  "description": "",
+  "type": "module",
+  "private": true,
+  "workspaces": [
+    "packages/*"
+  ],
   "scripts": {
-    "start": "npm run dev",
-    "dev": "vite dev",
-    "build": "vite build",
-    "preview": "vite preview",
-    "generate-types": "node scripts/generate-text-types.js src/appTexts"
+    "app:start": "npm run dev --workspace=demo-app",
+    "app:build": "npm run build --workspace=demo-app",
+    "app:preview": "npm run build --workspace=demo-app && npm run preview --workspace=demo-app",
+    "app:gen": "npm run generate-types --workspace=demo-app"
   },
-  "dependencies": {
-    "react": "^18.3.1",
-    "react-dom": "^18.3.1"
+  "devDependencies": {
+    "typescript": "^5.8.2"
   }
 }

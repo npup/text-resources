@@ -37,6 +37,21 @@ export type TextKeys = {
     text: "hej";
     params: never;
     hasParams: false;
+  };
+  "ny3": {
+    text: "NY!";
+    params: never;
+    hasParams: false;
+  };
+  "ny4": {
+    text: "Ny {arg}";
+    params: { arg: string | number };
+    hasParams: true;
+  };
+  "ny5": {
+    text: "Ny {arg:number}";
+    params: { arg: number };
+    hasParams: true;
   }
 };
 
@@ -58,6 +73,9 @@ export type TextDefinitions = {
   "greeting2": "Hello {name:boolean}!";
   "popp": "POPPe!";
   "fy": "hej";
+  "ny3": "NY!";
+  "ny4": "Ny {arg}";
+  "ny5": "Ny {arg:number}";
 };
 
 // Helper type to get all keys that require parameters

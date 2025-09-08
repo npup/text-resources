@@ -5,5 +5,8 @@
   "greeting": "Hello {name:string}!",
   "greeting2": "Hello {name:boolean}!",
   "popp": "POPPe!",
-  "fy": "hej"
+  "fy": "hej",
+  "ny3": "NY!",
+  "ny4": "Ny {arg}",
+  "ny5": "Ny {arg:number}"
 }

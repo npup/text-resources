@@ -5,26 +5,36 @@ import {
   useEffect,
   type ReactNode,
 } from "react";
-import { TextResource } from "./TextResources";
-import type { TextDefinitions } from "./appTexts/types";
+import {
+  TextResource,
+  type TextKeys,
+  type ExtractDefinitions,
+} from "./TextResource";
 
-interface TextsContextValue {
-  textResource: TextResource<TextDefinitions> | null;
+interface TextsContextValue<TKeys extends TextKeys> {
+  textResource: TextResource<TKeys> | null;
   loading: boolean;
   error: string | null;
   reload: () => void;
 }
 
-const TextsContext = createContext<TextsContextValue | undefined>(undefined);
+// Generic context - will be typed by the app
+const TextsContext = createContext<TextsContextValue<any> | undefined>(
+  undefined
+);
 
-interface TextsProviderProps {
+interface TextsProviderProps<TKeys extends TextKeys> {
   children: ReactNode;
   textsPath: string;
 }
 
-export function TextsProvider({ children, textsPath }: TextsProviderProps) {
-  const [textResource, setTextResource] =
-    useState<TextResource<TextDefinitions> | null>(null);
+export function TextsProvider<TKeys extends TextKeys>({
+  children,
+  textsPath,
+}: TextsProviderProps<TKeys>) {
+  const [textResource, setTextResource] = useState<TextResource<TKeys> | null>(
+    null
+  );
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -36,8 +46,8 @@ export function TextsProvider({ children, textsPath }: TextsProviderProps) {
       if (!response.ok) {
         throw new Error(`Failed to load texts: ${response.statusText}`);
       }
-      const textsData = (await response.json()) as TextDefinitions;
-      const r = TextResource.create(textsData);
+      const textsData = (await response.json()) as ExtractDefinitions<TKeys>;
+      const r = TextResource.create<TKeys>(textsData);
       setTextResource(r);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to load texts");
@@ -51,7 +61,7 @@ export function TextsProvider({ children, textsPath }: TextsProviderProps) {
     loadTexts();
   }, [textsPath]);
 
-  const value: TextsContextValue = {
+  const value: TextsContextValue<TKeys> = {
     textResource,
     loading,
     error,
@@ -63,7 +73,7 @@ export function TextsProvider({ children, textsPath }: TextsProviderProps) {
   );
 }
 
-export function useTexts() {
+export function useTexts<TKeys extends TextKeys>(): TextsContextValue<TKeys> {
   const context = useContext(TextsContext);
   if (context === undefined) {
     throw new Error("useTexts must be used within a TextsProvider");

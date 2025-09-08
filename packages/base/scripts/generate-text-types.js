@@ -101,40 +101,26 @@ try {
 
   const textsJson = JSON.parse(fs.readFileSync(textsPath, "utf8"));
 
-  // Build entries for TEXTS value (pure values only)
-  const textEntries = Object.entries(textsJson)
-    .map(([key, value]) => `  "${key}": "${value}"`)
-    .join(",\n");
-
-  // Build ParamsMap type mapping (types only, no runtime)
-  const paramsMapEntries = Object.entries(textsJson)
+  // Build TextKeys entries with precomputed literal hasParams and params type
+  const textKeysEntries = Object.entries(textsJson)
     .map(([key, value]) => {
       const placeholders = extractPlaceholders(value);
+      const hasParams = placeholders.length > 0;
       const paramType = generateParameterType(placeholders) || "never";
-      return `  "${key}": ${paramType};`;
+      return `  "${key}": { params: ${paramType}; hasParams: ${
+        hasParams ? "true" : "false"
+      }; }`;
     })
-    .join("\n");
+    .join(";\n");
 
-  // Generate TypeScript content with value module and derived types
+  // Generate TypeScript content with fully precomputed types
   const output = `/******************************************
 /* Autogenererat från ${DEFINITIONS_FILE_NAME}
 /* Redigeras EJ manuellt!
 ******************************************/
 
-const TEXTS = {
-${textEntries}
-} as const;
-
-type ParamsMap = {
-${paramsMapEntries}
-};
-
 export type TextKeys = {
-  [K in keyof typeof TEXTS]: {
-    text: typeof TEXTS[K];
-    params: ParamsMap[K];
-    hasParams: ParamsMap[K] extends never ? false : true;
-  };
+${textKeysEntries}
 };
 `;
 

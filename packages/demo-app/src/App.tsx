@@ -10,7 +10,7 @@ export function App() {
   const simpleText = texts.get("fjant");
   const paramText = texts.get("fjant2", { something: "APP" });
 
-  texts.get("ny4", { apa: 1 });
+  texts.get("ny4", { argh: 1 });
 
   return (
     <div>

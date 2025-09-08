@@ -35,6 +35,7 @@
 
     "noEmit": true,
     "allowImportingTsExtensions": true,
+    "resolveJsonModule": true,
 
     // Recommended Options
     "strict": true,

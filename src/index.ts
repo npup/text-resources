@@ -1,12 +1,8 @@
 import { TextResource } from "./TextResources.ts";
+import type { TextDefinitions } from "./generated-text-types.ts";
+import textsData from "../texts.json" with { type: "json" };
 
-const r = TextResource.create({
-  fjant: "Fjant",
-  fjant2: "Fjant {something}",
-  mongo: "Mongo {age:number}.",
-  greeting: "Hello {name:string}!",
-  greeting2: "Hello {name:boolean}!",
-});
+const r = TextResource.create(textsData as TextDefinitions);
 
 r.get("fjant");
 const fjant1 = r.get("fjant");
@@ -14,7 +10,8 @@ console.log("fjant1 is", fjant1);
 
 const fjant2 = r.get("fjant2", { something: 1 });
 
-r.get("mongo", { age: "2" });
+r.get("mongo", { age: 2 });
+
 
 r.get("greeting", { name: "1" });
 console.log("fjant2 is", fjant2);

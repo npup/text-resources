@@ -1,8 +1,4 @@
-import type {
-  TextKeyNames,
-  TextParams,
-  HasParams,
-} from "./generated-text-types.js";
+import type { TextKeyNames, TextParams, HasParams } from "./appTexts/types";
 
 export class TextResource<T extends Record<string, string>> {
   static #PRIVATE_CONSTRUCTOR_TOKEN = Symbol("TextResource.constructorToken");

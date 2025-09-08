@@ -3,9 +3,17 @@
 import fs from "fs";
 import path from "path";
 
-// Read the texts.json file
-const textsPath = path.join(process.cwd(), "texts.json");
-const outputPath = path.join(process.cwd(), "src", "generated-text-types.ts");
+// Parse command line arguments
+const args = process.argv.slice(2);
+
+// Get directory path from first argument
+const dirPath = args[0];
+
+// Resolve paths based on directory
+const textsDir = path.resolve(process.cwd(), dirPath);
+const textsPath = path.join(textsDir, "definitions.json");
+const typesOutputPath = path.join(textsDir, "types.ts");
+const publicOutputPath = path.resolve(process.cwd(), "public/assets");
 
 // Parse placeholder parameters from a text string
 function extractPlaceholders(text) {
@@ -49,7 +57,47 @@ function generateParameterType(placeholders) {
   return `{ ${params} }`;
 }
 
+// Show help if requested
+if (args.includes("--help") || args.includes("-h")) {
+  console.log(`
+Usage: node generate-text-types.js <directory>
+
+Arguments:
+  <directory>  Directory containing definitions.json (required)
+
+Options:
+  --help, -h   Show this help message
+
+Examples:
+  node generate-text-types.js src/appTexts
+  node generate-text-types.js src/translations
+
+The script will:
+- Read definitions.json from the specified directory
+- Generate types.ts in the same directory
+- Copy the entire directory to public/assets
+`);
+  process.exit(0);
+}
+
+// Validate required parameters
+if (!dirPath) {
+  console.error("❌ Error: Directory parameter is required");
+  console.error("Usage: node generate-text-types.js <directory>");
+  console.error("Run with --help for more information");
+  process.exit(1);
+}
+
 try {
+  // Check if directory and definitions.json exist
+  if (!fs.existsSync(textsDir)) {
+    throw new Error(`Directory not found: ${textsDir}`);
+  }
+
+  if (!fs.existsSync(textsPath)) {
+    throw new Error(`definitions.json not found in: ${textsDir}`);
+  }
+
   const textsJson = JSON.parse(fs.readFileSync(textsPath, "utf8"));
 
   // Generate individual key types with proper parameter inference
@@ -105,11 +153,29 @@ export type KeysWithoutParams = {
 }[TextKeyNames];
 `;
 
-  // Write the generated file
-  fs.writeFileSync(outputPath, output);
+  // Write the generated TypeScript file
+  fs.writeFileSync(typesOutputPath, output);
+
+  // Copy entire directory to public/assets
+  // Create the public/assets directory if it doesn't exist
+  if (!fs.existsSync(publicOutputPath)) {
+    fs.mkdirSync(publicOutputPath, { recursive: true });
+  }
+
+  // Copy the entire texts directory to public/assets
+  const targetDir = path.join(publicOutputPath, path.basename(textsDir));
+  if (fs.existsSync(targetDir)) {
+    fs.rmSync(targetDir, { recursive: true, force: true });
+  }
+  fs.cpSync(textsDir, targetDir, { recursive: true });
 
   console.log("✅ Enhanced text types generated successfully");
-  console.log(`📄 Generated: ${outputPath}`);
+  console.log(`📁 Directory: ${textsDir}`);
+  console.log(`📄 Input: ${textsPath}`);
+  console.log(`📄 Generated: ${typesOutputPath}`);
+  console.log(
+    `📋 Copied to: ${path.join(publicOutputPath, path.basename(textsDir))}`
+  );
   console.log(`🔍 Found ${Object.keys(textsJson).length} text keys`);
 
   // Show summary of what was generated

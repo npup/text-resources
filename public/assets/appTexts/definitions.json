@@ -1,0 +1,9 @@
+{
+  "fjant": "edited Fjant!!!",
+  "fjant2": "Fjant {something}",
+  "mongo": "Mongo {age:number}.",
+  "greeting": "Hello {name:string}!",
+  "greeting2": "Hello {name:boolean}!",
+  "popp": "POPPe!",
+  "fy": "hej"
+}

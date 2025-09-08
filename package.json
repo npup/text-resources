@@ -1,7 +1,11 @@
 {
   "type": "module",
   "devDependencies": {
-    "typescript": "^5.8.2"
+    "@types/react": "^18.3.24",
+    "@types/react-dom": "^18.3.7",
+    "@vitejs/plugin-react": "^5.0.2",
+    "typescript": "^5.8.2",
+    "vite": "^7.1.5"
   },
   "name": "text-resources",
   "version": "1.0.0",
@@ -11,10 +15,14 @@
   "license": "ISC",
   "description": "",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1",
-    "start": "node ./src/index.ts",
-    "tsc": "tsc",
-    "build": "tsc",
-    "generate-types": "node scripts/generate-text-types.js"
+    "start": "npm run dev",
+    "dev": "vite dev",
+    "build": "vite build",
+    "preview": "vite preview",
+    "generate-types": "node scripts/generate-text-types.js src/appTexts"
+  },
+  "dependencies": {
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
   }
 }
